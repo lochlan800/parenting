@@ -218,8 +218,53 @@
     bottom: -0.05em;
     font-size: 0.55em;
     line-height: 1;
-    /* keep prop facing up while the figure rocks */
   }
+  .speech-bubble {
+    position: absolute;
+    left: -10%;
+    top: -8%;
+    transform: translate(-100%, 0);
+    background: #ffffff;
+    color: #1b1d2a;
+    padding: 8px 12px;
+    border-radius: 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.3;
+    max-width: 180px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    font-style: italic;
+  }
+  .speech-bubble::after {
+    content: "";
+    position: absolute;
+    right: -8px;
+    top: 60%;
+    border: 8px solid transparent;
+    border-left-color: #ffffff;
+    border-right: 0;
+  }
+  .outcome p { color: var(--text); font-size: 15px; line-height: 1.55; margin: 0 0 10px; }
+  .outcome .quote {
+    color: var(--accent);
+    font-style: italic;
+    border-left: 3px solid var(--accent);
+    padding-left: 12px;
+    margin: 14px 0;
+  }
+  .continue-btn {
+    background: var(--accent-2);
+    color: #1b1d2a;
+    border: 0;
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+    font-size: 15px;
+    margin-top: 8px;
+  }
+  .continue-btn:hover { filter: brightness(1.05); }
   @keyframes rock {
     0%, 100% { transform: rotate(-7deg) scaleY(1); }
     25%      { transform: rotate(0deg) scaleY(0.97); }
@@ -264,193 +309,350 @@ const STAGES = [
 // Each year the player gets one event with 3-4 choices.
 // Choices: { text, cost, effects: { stat: delta, ... } }
 // effects.happiness/etc are added to stats (capped 0..100).
+// Each choice can carry:
+//   memory  – one short past-tense line for the journal
+//   reaction – { scene, quote? } shown in the outcome panel (overrides the template fallback)
 const EVENT_POOL = {
   Baby: [
     {
-      title: "Bedtime routine",
-      desc: "Your baby fusses every night. How do you handle bedtime?",
+      title: "Bedtime",
+      desc: "It's 11:42pm. The crying hasn't stopped in an hour. Your eyes burn. The rocking chair creaks in the next room.",
       choices: [
-        { text: "Read picture books together each night", cost: 20, effects: { intelligence: 6, happiness: 4 } },
-        { text: "Let them cry it out — they'll learn", cost: 0, effects: { discipline: 5, happiness: -5 } },
-        { text: "Cuddle and rock them to sleep", cost: 0, effects: { kindness: 5, happiness: 6 } },
-        { text: "Hire a night nanny", cost: 200, effects: { happiness: 3, discipline: 3 } },
+        { text: "Read picture books in the glider until they drift off", cost: 20,
+          effects: { intelligence: 6, happiness: 4 },
+          memory: "You read Goodnight Moon three times. Their hand found your thumb and held on.",
+          reaction: { scene: "By the third read-through their breathing slows. The little hand goes soft around your thumb. You stay another ten minutes anyway.", quote: "Mmama..." } },
+        { text: "Try cry-it-out — they'll learn to self-soothe", cost: 0,
+          effects: { discipline: 5, happiness: -5 },
+          memory: "You sat in the hallway with your hand over your mouth for forty minutes.",
+          reaction: { scene: "It takes 47 minutes. You sit in the hallway with the monitor in your lap. At 12:29 the silence finally comes. You don't sleep much either." } },
+        { text: "Cuddle and rock them till morning", cost: 0,
+          effects: { kindness: 5, happiness: 6 },
+          memory: "You spent the night in the rocking chair. Your neck still hurts.",
+          reaction: { scene: "You barely remember falling asleep yourself. When you wake up at 5am they're still on your chest, warm and breathing slow." } },
+        { text: "Hire a night nanny so you can sleep", cost: 200,
+          effects: { happiness: 3, discipline: 3 },
+          memory: "You finally slept eight hours. You forgot what that felt like." },
       ],
     },
     {
-      title: "First playdate",
-      desc: "It's time for your baby's first social interaction.",
+      title: "Out into the world",
+      desc: "Your friends keep posting playdate pictures. You haven't left the house in a week.",
       choices: [
-        { text: "Join a parent group at the library", cost: 30, effects: { kindness: 4, intelligence: 3 } },
-        { text: "Sign up for baby gym class", cost: 80, effects: { athleticism: 5, happiness: 3 } },
-        { text: "Skip it — they're too young", cost: 0, effects: { happiness: -2 } },
-        { text: "Music & movement class", cost: 100, effects: { creativity: 6, happiness: 4 } },
+        { text: "Join the library's parent group", cost: 30,
+          effects: { kindness: 4, intelligence: 3 },
+          memory: "You met another parent there. She gave you her number." },
+        { text: "Sign up for baby gym class", cost: 80,
+          effects: { athleticism: 5, happiness: 3 },
+          memory: "They tried to roll over for the first time on a giant blue mat." },
+        { text: "Stay in — they're too small for this", cost: 0,
+          effects: { happiness: -2 },
+          memory: "Another week passed inside. The walls felt closer." },
+        { text: "Music & movement class on Saturday mornings", cost: 100,
+          effects: { creativity: 6, happiness: 4 },
+          memory: "They clapped along to a tambourine. You almost cried." },
       ],
     },
     {
-      title: "Tantrum at the store",
-      desc: "Your baby is screaming in the cereal aisle. Everyone is staring.",
+      title: "The cereal aisle",
+      desc: "They're screaming. Full-body, red-faced screaming. A woman with no kids is staring. You can feel your face getting hot.",
       choices: [
-        { text: "Calmly explain why they can't have the candy", cost: 0, effects: { discipline: 4, intelligence: 2 } },
-        { text: "Buy the candy to make it stop", cost: 5, effects: { happiness: 3, discipline: -4 } },
-        { text: "Firmly say no and leave the store", cost: 0, effects: { discipline: 6, happiness: -3 } },
+        { text: "Crouch down to their level. Talk softly. Explain.", cost: 0,
+          effects: { discipline: 4, intelligence: 2 },
+          memory: "You crouched down and whispered until the storm passed.",
+          reaction: { scene: "It takes maybe two minutes that feel like twenty. They listen. The screaming becomes a hiccup, then sniffles. The woman moves on." } },
+        { text: "Just buy the candy. Today is not the day.", cost: 5,
+          effects: { happiness: 3, discipline: -4 },
+          memory: "You gave in. You knew you shouldn't. You did anyway." },
+        { text: "Abandon the cart. Carry them out. Try again tomorrow.", cost: 0,
+          effects: { discipline: 6, happiness: -3 },
+          memory: "You walked out empty-handed. They were quiet by the time you reached the car." },
       ],
     },
   ],
   Toddler: [
     {
-      title: "Preschool decision",
-      desc: "Time to choose how your toddler spends their days.",
+      title: "Where they spend the day",
+      desc: "Pickup line at daycare. You're not sure this is the right one. You have to decide for next year.",
       choices: [
-        { text: "Top-rated Montessori preschool", cost: 400, effects: { intelligence: 8, creativity: 6 } },
-        { text: "Public preschool with friends nearby", cost: 80, effects: { kindness: 5, happiness: 4 } },
-        { text: "Stay home and teach them yourself", cost: 0, effects: { kindness: 4, intelligence: 3, happiness: 2 } },
-        { text: "Sports-focused early childhood program", cost: 300, effects: { athleticism: 8, discipline: 4 } },
+        { text: "Enroll them at the Montessori school across town", cost: 400,
+          effects: { intelligence: 8, creativity: 6 },
+          memory: "They came home talking about Mercury and beeswax." },
+        { text: "The little public preschool down the street", cost: 80,
+          effects: { kindness: 5, happiness: 4 },
+          memory: "They made a best friend named Theo within a week." },
+        { text: "Keep them home another year — you'll teach them", cost: 0,
+          effects: { kindness: 4, intelligence: 3, happiness: 2 },
+          memory: "Mornings became finger paints and library trips." },
+        { text: "The sports-focused early childhood program", cost: 300,
+          effects: { athleticism: 8, discipline: 4 },
+          memory: "They learned to do a forward roll before they could count to ten." },
       ],
     },
     {
-      title: "Toy time",
-      desc: "What kind of toys do you fill the playroom with?",
+      title: "What's in the toy box",
+      desc: "Birthday's coming up. The relatives are texting for ideas. You can steer this.",
       choices: [
-        { text: "Building blocks and puzzles", cost: 60, effects: { intelligence: 5, creativity: 4 } },
-        { text: "Art supplies and instruments", cost: 80, effects: { creativity: 8 } },
-        { text: "Soccer ball and tricycle", cost: 50, effects: { athleticism: 6 } },
-        { text: "Tablet with educational apps", cost: 150, effects: { intelligence: 4, happiness: 2, athleticism: -2 } },
+        { text: "Wooden blocks and puzzles", cost: 60,
+          effects: { intelligence: 5, creativity: 4 },
+          memory: "The living room became a fortress of blocks and half-finished puzzles." },
+        { text: "Art supplies, finger paints, a little drum", cost: 80,
+          effects: { creativity: 8 },
+          memory: "There's paint on the wall behind the couch. You leave it." },
+        { text: "Soccer ball, tricycle, climbing dome", cost: 50,
+          effects: { athleticism: 6 },
+          memory: "They learned to pedal in three days. Skinned both knees." },
+        { text: "A tablet loaded with educational apps", cost: 150,
+          effects: { intelligence: 4, happiness: 2, athleticism: -2 },
+          memory: "The tablet became a third parent. You feel weird about it." },
       ],
     },
     {
-      title: "Sharing struggles",
-      desc: "Your toddler refuses to share toys with their cousin.",
+      title: "Sharing",
+      desc: "Cousin's birthday. Your kid is hunched over the new fire truck, white-knuckled. The cousin is starting to cry.",
       choices: [
-        { text: "Make them apologize and share", cost: 0, effects: { kindness: 5, discipline: 3, happiness: -2 } },
-        { text: "Let them figure it out — it's their toy", cost: 0, effects: { discipline: -2, kindness: -3 } },
-        { text: "Tell a story about kindness afterward", cost: 0, effects: { kindness: 6, intelligence: 2 } },
+        { text: "Pull them aside. Make them apologize and hand it over.", cost: 0,
+          effects: { kindness: 5, discipline: 3, happiness: -2 },
+          memory: "They handed it over with a face like thunder. The apology was mumbled but real." },
+        { text: "Stay out of it. They'll work it out.", cost: 0,
+          effects: { discipline: -2, kindness: -3 },
+          memory: "It escalated. The cousin's mom gave you a look you'll remember." },
+        { text: "Read them a story about sharing that night", cost: 0,
+          effects: { kindness: 6, intelligence: 2 },
+          memory: "You read Rainbow Fish twice. They asked questions you didn't expect." },
       ],
     },
   ],
   Child: [
     {
-      title: "After-school activity",
-      desc: "What does your child do every afternoon?",
+      title: "After school",
+      desc: "The school year just started. They have three hours every afternoon. What do those hours look like?",
       choices: [
-        { text: "Math & science tutor", cost: 250, effects: { intelligence: 8, discipline: 3, happiness: -2 } },
-        { text: "Soccer team", cost: 200, effects: { athleticism: 8, discipline: 4 } },
-        { text: "Art and music classes", cost: 220, effects: { creativity: 8, happiness: 3 } },
-        { text: "Volunteering at the food bank", cost: 0, effects: { kindness: 8, happiness: 2 } },
-        { text: "Free play with neighborhood kids", cost: 0, effects: { happiness: 6, creativity: 3, kindness: 2 } },
+        { text: "Math & science tutoring twice a week", cost: 250,
+          effects: { intelligence: 8, discipline: 3, happiness: -2 },
+          memory: "They got faster at long division. They also got quieter." },
+        { text: "Soccer team practices", cost: 200,
+          effects: { athleticism: 8, discipline: 4 },
+          memory: "Cleats, mud, post-game pizza every Friday." },
+        { text: "Art and music classes at the rec center", cost: 220,
+          effects: { creativity: 8, happiness: 3 },
+          memory: "They came home with their hands stained blue and a song stuck in their head." },
+        { text: "Volunteering at the food bank with you", cost: 0,
+          effects: { kindness: 8, happiness: 2 },
+          memory: "They learned the names of three regulars. Asked about them all year.",
+          reaction: { scene: "After the third Saturday they start asking which canned vegetables Mrs. Allen likes best. You realize they remember everyone's name before you do.", quote: "Did Mr. Henry come this week?" } },
+        { text: "Just let them play in the neighborhood", cost: 0,
+          effects: { happiness: 6, creativity: 3, kindness: 2 },
+          memory: "They came home filthy, hungry, and grinning every single night." },
       ],
     },
     {
       title: "Report card",
-      desc: "First real grades came in — a mix of As, Bs, and a C in reading.",
+      desc: "The envelope is on the counter. Mostly As and Bs. A C in reading and a teacher's note about \"focus.\"",
       choices: [
-        { text: "Hire a reading tutor", cost: 300, effects: { intelligence: 7, discipline: 2 } },
-        { text: "Ground them until grades improve", cost: 0, effects: { discipline: 6, happiness: -6 } },
-        { text: "Read together every evening", cost: 0, effects: { intelligence: 5, kindness: 3, happiness: 3 } },
-        { text: "Tell them grades aren't everything", cost: 0, effects: { happiness: 5, discipline: -3 } },
+        { text: "Hire a reading tutor for Saturdays", cost: 300,
+          effects: { intelligence: 7, discipline: 2 },
+          memory: "Saturday mornings became Mrs. Patel's living room and flashcards." },
+        { text: "Ground them until the grades come up", cost: 0,
+          effects: { discipline: 6, happiness: -6 },
+          memory: "The house was very quiet for six weeks.",
+          reaction: { scene: "The grades come up. So does the wall between you. They stop bringing schoolwork to the kitchen table." } },
+        { text: "Read together for half an hour every night", cost: 0,
+          effects: { intelligence: 5, kindness: 3, happiness: 3 },
+          memory: "You finished the entire Wings of Fire series together by spring." },
+        { text: "Tell them grades aren't everything", cost: 0,
+          effects: { happiness: 5, discipline: -3 },
+          memory: "You hugged them and ordered pizza. The C stayed a C." },
       ],
     },
     {
-      title: "Birthday party",
-      desc: "Your child wants the BIGGEST birthday party ever.",
+      title: "The birthday",
+      desc: "They've made a list. It includes \"the whole class\" and \"a magician\" and \"a really big cake.\"",
       choices: [
-        { text: "Rent a venue, invite the whole class", cost: 600, effects: { happiness: 8, kindness: 3 } },
-        { text: "Small party with close friends", cost: 150, effects: { happiness: 5, kindness: 4 } },
-        { text: "Donate to charity instead of gifts", cost: 100, effects: { kindness: 8, happiness: 2 } },
-        { text: "Skip the party — save the money", cost: 0, effects: { discipline: 2, happiness: -7 } },
+        { text: "Go all-out — book the venue, invite everyone", cost: 600,
+          effects: { happiness: 8, kindness: 3 },
+          memory: "Twenty-eight kids. One magician. Cake on three different shirts." },
+        { text: "Just the close friends, pizza and games at home", cost: 150,
+          effects: { happiness: 5, kindness: 4 },
+          memory: "Six kids, a pillow fort, and a cake you actually baked." },
+        { text: "Donate to charity in lieu of gifts", cost: 100,
+          effects: { kindness: 8, happiness: 2 },
+          memory: "They picked the animal shelter. They cried a little when they handed over the check." },
+        { text: "Skip the party — save the money", cost: 0,
+          effects: { discipline: 2, happiness: -7 },
+          memory: "You ordered Chinese. They opened your gift and tried to smile." },
       ],
     },
     {
-      title: "The school bully",
-      desc: "Your child is being picked on at school.",
+      title: "The hoodie",
+      desc: "They come home with their hood up and the strings pulled tight. They won't tell you what happened. You ask twice. They go to their room.",
       choices: [
-        { text: "Sign them up for martial arts", cost: 200, effects: { athleticism: 6, discipline: 5, happiness: 3 } },
-        { text: "Meet with the principal", cost: 0, effects: { kindness: 4, intelligence: 2 } },
-        { text: "Teach them to stand up and fight back", cost: 0, effects: { discipline: 4, kindness: -3, athleticism: 3 } },
-        { text: "Family therapy together", cost: 350, effects: { kindness: 5, happiness: 5 } },
+        { text: "Sign them up for martial arts", cost: 200,
+          effects: { athleticism: 6, discipline: 5, happiness: 3 },
+          memory: "Tuesdays and Thursdays became dojo nights. They started walking taller." },
+        { text: "Email the principal in the morning", cost: 0,
+          effects: { kindness: 4, intelligence: 2 },
+          memory: "The principal called you back. There was a long meeting." },
+        { text: "Tell them to stand up for themselves", cost: 0,
+          effects: { discipline: 4, kindness: -3, athleticism: 3 },
+          memory: "Two weeks later they got suspended for a fight. They came home with a split lip and a small, fierce pride." },
+        { text: "Book a family therapist", cost: 350,
+          effects: { kindness: 5, happiness: 5 },
+          memory: "Dr. Yates's office became Wednesday nights. They started talking again by week three.",
+          reaction: { scene: "Dr. Yates is good. By the third session you hear them laugh in the lobby. By the fifth they're telling you, on the drive home, what really happened.", quote: "I didn't want you to be sad about it." } },
       ],
     },
   ],
   Preteen: [
     {
-      title: "First phone?",
-      desc: "Every other kid has one. They are begging.",
+      title: "Everyone has one",
+      desc: "Three days into the begging. Today at pickup they didn't look at you — just stared at the other kids' screens.",
       choices: [
-        { text: "Get them a top-tier smartphone", cost: 800, effects: { happiness: 6, athleticism: -3, discipline: -3 } },
-        { text: "Basic phone, no social media", cost: 200, effects: { happiness: 2, discipline: 4 } },
-        { text: "No phone yet", cost: 0, effects: { discipline: 5, happiness: -6 } },
-        { text: "Earn it through chores", cost: 100, effects: { discipline: 8, happiness: 2 } },
+        { text: "Get them the latest smartphone", cost: 800,
+          effects: { happiness: 6, athleticism: -3, discipline: -3 },
+          memory: "The phone arrived in a sleek box. They didn't look up much after that." },
+        { text: "A basic phone — calls and texts only", cost: 200,
+          effects: { happiness: 2, discipline: 4 },
+          memory: "A flip phone. They complained for a month, then forgot about it." },
+        { text: "Not yet. Have the talk.", cost: 0,
+          effects: { discipline: 5, happiness: -6 },
+          memory: "They slammed their door. They didn't come down for dinner.",
+          reaction: { scene: "They slam the door hard enough to rattle the picture frames. You stand at the bottom of the stairs with the plate of dinner you made and feel, for the first time, like the bad guy.", quote: "You don't get it. You DON'T." } },
+        { text: "Make them earn it through chores", cost: 100,
+          effects: { discipline: 8, happiness: 2 },
+          memory: "They built a spreadsheet of chore-rates. They had the phone in six weeks." },
       ],
     },
     {
-      title: "Summer plans",
-      desc: "School's out for the summer. What's the plan?",
+      title: "Three months off",
+      desc: "Last day of school. They throw their backpack on the floor and ask what summer is going to be.",
       choices: [
-        { text: "Coding camp", cost: 500, effects: { intelligence: 8, creativity: 4 } },
-        { text: "Sports camp", cost: 450, effects: { athleticism: 8, discipline: 3 } },
-        { text: "Arts & theater camp", cost: 400, effects: { creativity: 9, happiness: 3 } },
-        { text: "Volunteer overseas with family", cost: 1500, effects: { kindness: 10, intelligence: 4 } },
-        { text: "Just hang out at home", cost: 0, effects: { happiness: 4, athleticism: -3, discipline: -2 } },
+        { text: "Coding camp", cost: 500,
+          effects: { intelligence: 8, creativity: 4 },
+          memory: "They built a tiny game with a sprite that looked like the dog." },
+        { text: "Sports camp", cost: 450,
+          effects: { athleticism: 8, discipline: 3 },
+          memory: "Eight weeks of dust, water bottles, and bunk-bed friendships." },
+        { text: "Arts & theater camp", cost: 400,
+          effects: { creativity: 9, happiness: 3 },
+          memory: "They came home with stage makeup still on. Wouldn't stop quoting their play." },
+        { text: "A volunteer trip overseas together", cost: 1500,
+          effects: { kindness: 10, intelligence: 4 },
+          memory: "Two weeks in Guatemala. They came back different in a way you can't quite name." },
+        { text: "Let them just be a kid at home", cost: 0,
+          effects: { happiness: 4, athleticism: -3, discipline: -2 },
+          memory: "They watched a lot of YouTube. They also read three books they actually liked." },
       ],
     },
     {
-      title: "Finding their voice",
-      desc: "They want to try out for the school talent show.",
+      title: "The talent show",
+      desc: "They've been practicing in their bedroom for a week. You hear it through the wall. The school sign-up is tomorrow.",
       choices: [
-        { text: "Pay for vocal coaching", cost: 300, effects: { creativity: 7, discipline: 3 } },
-        { text: "Encourage them — practice together at home", cost: 0, effects: { creativity: 5, kindness: 3, happiness: 4 } },
-        { text: "Talk them out of it — too risky", cost: 0, effects: { happiness: -7, creativity: -3 } },
+        { text: "Pay for a few vocal coaching sessions first", cost: 300,
+          effects: { creativity: 7, discipline: 3 },
+          memory: "Mrs. Park's basement studio. They worked harder than you expected." },
+        { text: "Practice with them every night at the kitchen table", cost: 0,
+          effects: { creativity: 5, kindness: 3, happiness: 4 },
+          memory: "You held their hand offstage. They sang straight through.",
+          reaction: { scene: "They sing the whole song. Their voice cracks once on the second chorus and they recover and finish anyway. You can't see straight through the lights but you can hear the clapping.", quote: "I saw you in the front. I knew you were there." } },
+        { text: "Try to talk them out of it — it's a risk", cost: 0,
+          effects: { happiness: -7, creativity: -3 },
+          memory: "They didn't sign up. They didn't sing in the house for a long time after." },
       ],
     },
   ],
   Teen: [
     {
-      title: "High school path",
-      desc: "Their first big choice in high school.",
+      title: "Course selection",
+      desc: "Freshman year. The counselor handed them a packet. There's a checklist due Friday and they're asking you which path is \"right.\"",
       choices: [
-        { text: "AP / advanced academic track", cost: 200, effects: { intelligence: 9, discipline: 4, happiness: -3 } },
-        { text: "Varsity sports focus", cost: 400, effects: { athleticism: 9, discipline: 5 } },
-        { text: "Arts magnet program", cost: 300, effects: { creativity: 9, happiness: 4 } },
-        { text: "Trade / vocational track", cost: 150, effects: { discipline: 7, intelligence: 4 } },
+        { text: "Push for AP and honors classes", cost: 200,
+          effects: { intelligence: 9, discipline: 4, happiness: -3 },
+          memory: "They were up past midnight three or four nights a week." },
+        { text: "Varsity sports as the priority", cost: 400,
+          effects: { athleticism: 9, discipline: 5 },
+          memory: "Practice every weekday, games on Saturdays, ice on their knees Sundays." },
+        { text: "The arts magnet program", cost: 300,
+          effects: { creativity: 9, happiness: 4 },
+          memory: "They made a short film for a class assignment. It was actually good." },
+        { text: "Vocational track — they'll learn a trade", cost: 150,
+          effects: { discipline: 7, intelligence: 4 },
+          memory: "They came home smelling like sawdust and grinning." },
       ],
     },
     {
-      title: "First job",
-      desc: "They want to start working part-time.",
+      title: "Working papers",
+      desc: "They slide the form across the kitchen table. \"Coach said it's fine if I keep my grades up.\"",
       choices: [
-        { text: "Yes — fast food after school", cost: 0, effects: { discipline: 6, kindness: 2, happiness: -2 } },
-        { text: "No — focus on grades", cost: 0, effects: { intelligence: 4, discipline: -1 } },
-        { text: "Encourage an internship in their interest", cost: 200, effects: { intelligence: 5, discipline: 5 } },
-        { text: "Start their own little business", cost: 300, effects: { creativity: 6, discipline: 7, intelligence: 3 } },
+        { text: "Sure — fast food a few nights a week", cost: 0,
+          effects: { discipline: 6, kindness: 2, happiness: -2 },
+          memory: "They came home smelling like fryer oil with their first paycheck folded in a pocket." },
+        { text: "Not this year — focus on school", cost: 0,
+          effects: { intelligence: 4, discipline: -1 },
+          memory: "They sulked. The form sat on the counter for a month." },
+        { text: "Find an internship in something they actually like", cost: 200,
+          effects: { intelligence: 5, discipline: 5 },
+          memory: "Three afternoons a week at the architect's office. They started using the word 'load-bearing'." },
+        { text: "Help them start a little business", cost: 300,
+          effects: { creativity: 6, discipline: 7, intelligence: 3 },
+          memory: "They printed business cards. The kitchen counter became 'the office'." },
       ],
     },
     {
-      title: "Driving lessons",
-      desc: "Time to get behind the wheel.",
+      title: "Behind the wheel",
+      desc: "The permit is in their wallet. They keep dangling the car keys when they think you're not looking.",
       choices: [
-        { text: "Professional driving school + new car", cost: 1500, effects: { happiness: 7, discipline: 3 } },
-        { text: "Teach them yourself, share family car", cost: 100, effects: { kindness: 4, discipline: 4, happiness: 3 } },
-        { text: "Public transit only — too risky", cost: 0, effects: { happiness: -5, discipline: 2 } },
+        { text: "Driving school, then help them buy a used car", cost: 1500,
+          effects: { happiness: 7, discipline: 3 },
+          memory: "They named the car. They washed it twice in the first week." },
+        { text: "Teach them yourself in the empty Costco lot", cost: 100,
+          effects: { kindness: 4, discipline: 4, happiness: 3 },
+          memory: "Saturday mornings, your hands gripping the dashboard, both of you laughing eventually." },
+        { text: "Not yet — public transit is fine", cost: 0,
+          effects: { happiness: -5, discipline: 2 },
+          memory: "They learned the bus schedule by heart and complained about it daily." },
       ],
     },
     {
-      title: "Friend group trouble",
-      desc: "They're hanging with a rough crowd.",
+      title: "New friends",
+      desc: "They've been coming home late. Different car each time. You don't know the names anymore.",
       choices: [
-        { text: "Ground them — cut contact", cost: 0, effects: { discipline: 5, happiness: -8, kindness: -2 } },
-        { text: "Open conversation about values", cost: 0, effects: { kindness: 6, intelligence: 3, happiness: 2 } },
-        { text: "Move to a different school", cost: 1000, effects: { happiness: -4, discipline: 4 } },
-        { text: "Trust them — they'll figure it out", cost: 0, effects: { happiness: 4, discipline: -4 } },
+        { text: "Ground them. Cut contact with the group.", cost: 0,
+          effects: { discipline: 5, happiness: -8, kindness: -2 },
+          memory: "The house got cold. Doors closed harder than usual.",
+          reaction: { scene: "They obey, mostly. But something between you went quiet, and stays quiet. They start eating dinner in their room.", quote: "Fine. Whatever." } },
+        { text: "Sit them down and actually talk", cost: 0,
+          effects: { kindness: 6, intelligence: 3, happiness: 2 },
+          memory: "You talked for two hours at the kitchen island. Mostly listening.",
+          reaction: { scene: "It's the longest conversation you've had with them in months. They don't tell you everything. They tell you more than you expected.", quote: "I think I knew it was a bad idea. I just didn't want to be alone." } },
+        { text: "Transfer them to a different school", cost: 1000,
+          effects: { happiness: -4, discipline: 4 },
+          memory: "A clean break. A new uniform. A long silence in the car." },
+        { text: "Trust them. Stay close. Don't intervene.", cost: 0,
+          effects: { happiness: 4, discipline: -4 },
+          memory: "You bit your tongue a lot that year." },
       ],
     },
     {
-      title: "College decision",
-      desc: "The senior year question. What do you push for?",
+      title: "Senior year",
+      desc: "The application materials are stacked on the dining table. Three deadlines this month. They've asked your opinion twice.",
       choices: [
-        { text: "Ivy League dream — hire counselor", cost: 2000, effects: { intelligence: 8, discipline: 5, happiness: -4 } },
-        { text: "Solid state university", cost: 500, effects: { intelligence: 6, discipline: 3, happiness: 3 } },
-        { text: "Gap year to travel and find themselves", cost: 1500, effects: { creativity: 7, kindness: 5, happiness: 6 } },
-        { text: "Skip college, start working", cost: 0, effects: { discipline: 6, intelligence: -2 } },
-        { text: "Trade school or apprenticeship", cost: 400, effects: { discipline: 7, intelligence: 3 } },
+        { text: "Push for a top-tier school — hire a college counselor", cost: 2000,
+          effects: { intelligence: 8, discipline: 5, happiness: -4 },
+          memory: "Personal-essay drafts numbered in the double digits." },
+        { text: "The state university — solid, affordable", cost: 500,
+          effects: { intelligence: 6, discipline: 3, happiness: 3 },
+          memory: "Acceptance letter in March. Roommate matched in June." },
+        { text: "A gap year — work, travel, figure it out", cost: 1500,
+          effects: { creativity: 7, kindness: 5, happiness: 6 },
+          memory: "A backpack, a one-way ticket, postcards every two weeks.",
+          reaction: { scene: "The first month is mostly homesick phone calls. By month four the postcards stop saying 'I miss you' and start saying 'You should come see this.'", quote: "I think I know what I want now. I think." } },
+        { text: "Skip college — get straight into work", cost: 0,
+          effects: { discipline: 6, intelligence: -2 },
+          memory: "First real paycheck at eighteen. They opened a 401(k) before you did." },
+        { text: "Trade school or apprenticeship", cost: 400,
+          effects: { discipline: 7, intelligence: 3 },
+          memory: "Two years to certification. They were the youngest in their class." },
       ],
     },
   ],
@@ -514,6 +716,90 @@ const PROP_BY_STAT = {
   happiness:    "\u{1F388}", // 🎈
 };
 
+const KID_VOICE = {
+  Baby: {
+    default: ["Goo!", "Ba-ba!", "Mama?", "...", "Eeeee!", "*giggles*", "Da!"],
+  },
+  Toddler: {
+    intelligence: ["Why is the sky blue?", "Read it again!", "What's that word?"],
+    kindness:     ["I share now.", "Don't be sad.", "I love you, Mama."],
+    creativity:   ["Look what I drawed!", "I made a song!", "It's a dragon-horse!"],
+    athleticism:  ["Watch me jump!", "I'm fast!", "Run run run!"],
+    discipline:   ["I cleaned it up.", "I waited my turn."],
+    happiness:    ["More juice please!", "I like it here!", "Snack snack snack!"],
+    default:      ["Mine!", "No nap!", "Wanna juice."],
+  },
+  Child: {
+    intelligence: ["School was easy today.", "I finished my book.", "Did you know octopuses have three hearts?"],
+    kindness:     ["She was crying so I sat with her.", "Can we get one for my friend too?"],
+    creativity:   ["I'm gonna be famous one day.", "Can I show you my new song?"],
+    athleticism:  ["Coach said I'm fast.", "We won! I scored!"],
+    discipline:   ["I did all my homework.", "I made my bed already."],
+    happiness:    ["Today was the BEST day!", "Can we do that again tomorrow?"],
+    default:      ["Can I have a snack?", "I'm bored.", "Are we there yet?"],
+  },
+  Preteen: {
+    intelligence: ["My science teacher said my essay was 'remarkable'.", "Can I take a harder class next year?"],
+    kindness:     ["I sat with the new kid at lunch.", "It just felt mean, you know?"],
+    creativity:   ["I started a band. We don't have instruments yet.", "Can we paint my room?"],
+    athleticism:  ["I made varsity. VARSITY.", "My legs are sore. It's a good kind of sore."],
+    discipline:   ["I'm saving up for it myself.", "I made a schedule."],
+    happiness:    ["I have the best friends ever.", "Today was kind of perfect."],
+    default:      ["Whatever.", "Can I have a phone yet?", "It's complicated."],
+  },
+  Teen: {
+    intelligence: ["I think I want to study physics.", "I read a book that changed my mind about everything."],
+    kindness:     ["I think I might volunteer this summer.", "Some people just need someone to listen."],
+    creativity:   ["I'm gonna apply to art school. Don't laugh.", "I wrote a song about you. It's not weird."],
+    athleticism:  ["Scouts came to the game last night.", "I'm running a marathon next fall."],
+    discipline:   ["I got the internship.", "I have a five-year plan, actually."],
+    happiness:    ["I'm really happy. Like, really.", "Thanks for everything. I mean it."],
+    default:      ["I don't know yet.", "Can we talk later?", "Yeah, no, it's fine."],
+  },
+};
+
+function pickKidQuote() {
+  const stage = currentStage();
+  const bucket = KID_VOICE[stage.name];
+  if (!bucket) return "";
+  const stat = dominantStat();
+  const lines = (bucket[stat] && bucket[stat].length ? bucket[stat] : bucket.default) || [];
+  if (!lines.length) return "";
+  return lines[Math.floor(Math.random() * lines.length)];
+}
+
+const REACTIONS = {
+  intelligence_up: name => `${name} disappears into it for hours. At dinner they ask you a question you can't answer.`,
+  kindness_up:     name => `A few weeks later you spot ${name} comforting a smaller kid at the park, calm as anything.`,
+  creativity_up:   name => `You find drawings taped to the fridge by morning. One is supposedly you.`,
+  athleticism_up:  name => `${name} comes home with mud on their shoes and that grin you love.`,
+  discipline_up:   name => `${name} sets their own alarm that night. You didn't ask.`,
+  happiness_up:    name => `${name} hums for the rest of the day. The whole house feels lighter.`,
+  happiness_down:  name => `${name} is quiet at dinner. Pushes peas around the plate. Doesn't look up.`,
+  generic:         name => `Time passes. ${name} grows a little bit older, a little bit more themselves.`,
+};
+
+function buildOutcome(choice) {
+  // Hand-written reaction wins.
+  if (choice.reaction) return choice.reaction;
+
+  // Otherwise pick the biggest stat change and template from it.
+  const entries = Object.entries(choice.effects || {});
+  if (!entries.length) return { scene: REACTIONS.generic(state.name) };
+
+  let bestStat = null;
+  let bestDelta = 0;
+  for (const [stat, delta] of entries) {
+    if (Math.abs(delta) > Math.abs(bestDelta)) {
+      bestStat = stat;
+      bestDelta = delta;
+    }
+  }
+  const key = `${bestStat}_${bestDelta >= 0 ? "up" : "down"}`;
+  const fn = REACTIONS[key] || REACTIONS[`${bestStat}_up`] || REACTIONS.generic;
+  return { scene: fn(state.name) };
+}
+
 function personEmoji(age) {
   if (age <= 2) return "\u{1F476}"; // 👶
   if (age <= 12) return "\u{1F9D2}"; // 🧒
@@ -525,14 +811,17 @@ function propEmoji(age) {
   return PROP_BY_STAT[dominantStat()] || "";
 }
 
-function renderCharacter(ageOverride) {
+function renderCharacter(ageOverride, options) {
   const age = ageOverride !== undefined ? ageOverride : state.age;
+  const showQuote = !options || options.showQuote !== false;
   const size = 90 + age * 6;
   const rockSpeed = age <= 2 ? 1.3 : age <= 5 ? 1.7 : age <= 10 ? 2.1 : 2.5;
   const prop = propEmoji(age);
+  const quote = showQuote && state && state.currentQuote ? state.currentQuote : "";
   return `
     <div class="panel character-panel">
       <div class="character-stage" style="font-size:${size}px; animation-duration:${rockSpeed}s">
+        ${quote ? `<div class="speech-bubble">${quote}</div>` : ""}
         <span class="person">${personEmoji(age)}</span>
         ${prop ? `<span class="prop">${prop}</span>` : ""}
       </div>
@@ -556,12 +845,15 @@ function newGame(name) {
       discipline: 30,
       happiness: 60,
     },
-    log: [`${name} is born! You start with $3000 to invest in their future.`],
-    used: new Set(), // event titles already used
+    log: [`${name} comes home from the hospital. The car seat takes you twenty minutes to figure out.`],
+    used: new Set(),
     finished: false,
     currentEvent: null,
+    pendingOutcome: null,
+    currentQuote: "",
   };
   pickEvent();
+  state.currentQuote = pickKidQuote();
   render();
 }
 
@@ -583,16 +875,22 @@ function applyChoice(idx) {
   const event = state.currentEvent;
   const choice = event.choices[idx];
   if (state.money < choice.cost) return;
+  if (state.pendingOutcome) return; // already staged
 
   state.money -= choice.cost;
-  const changes = [];
   for (const [stat, delta] of Object.entries(choice.effects)) {
     state.stats[stat] = Math.max(0, Math.min(100, state.stats[stat] + delta));
-    changes.push(`${delta > 0 ? "+" : ""}${delta} ${STAT_LABEL[stat]}`);
   }
-  state.log.unshift(`Age ${state.age}: "${event.title}" — ${choice.text.toLowerCase()} (${changes.join(", ")})`);
 
-  // Yearly allowance grows over time
+  const memory = choice.memory || `You ${choice.text.toLowerCase()}.`;
+  state.log.unshift(`Age ${state.age} — ${memory}`);
+
+  state.pendingOutcome = buildOutcome(choice);
+  render();
+}
+
+function continueAfterOutcome() {
+  state.pendingOutcome = null;
   state.age += 1;
   if (state.age <= 18) state.money += 800 + state.age * 60;
 
@@ -601,6 +899,7 @@ function applyChoice(idx) {
     state.currentEvent = null;
   } else {
     pickEvent();
+    state.currentQuote = pickKidQuote();
   }
   render();
 }
@@ -715,11 +1014,20 @@ function renderGame() {
     <div class="panel">
       <div class="stats">${statsHtml}</div>
     </div>
-    <div class="panel event">
-      <h2>${ev.title}</h2>
-      <p>${ev.desc}</p>
-      <div class="choices">${choicesHtml}</div>
-    </div>
+    ${state.pendingOutcome ? `
+      <div class="panel event outcome">
+        <h2>${ev.title}</h2>
+        <p>${state.pendingOutcome.scene}</p>
+        ${state.pendingOutcome.quote ? `<div class="quote">"${state.pendingOutcome.quote}"</div>` : ""}
+        <button class="continue-btn" onclick="continueAfterOutcome()">Continue →</button>
+      </div>
+    ` : `
+      <div class="panel event">
+        <h2>${ev.title}</h2>
+        <p>${ev.desc}</p>
+        <div class="choices">${choicesHtml}</div>
+      </div>
+    `}
     <div class="panel">
       <b>Family journal</b>
       <div class="log">${logHtml}</div>
