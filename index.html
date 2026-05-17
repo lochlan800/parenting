@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Raise 'Em Right — A Parenting Game</title>
+<style>
+  :root {
+    --bg: #1b1d2a;
+    --panel: #262a3d;
+    --panel-2: #2f3450;
+    --accent: #ffd166;
+    --accent-2: #06d6a0;
+    --bad: #ef476f;
+    --text: #f5f5f7;
+    --muted: #a5a8c0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(135deg, #1b1d2a, #2a2046);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px;
+  }
+  .game {
+    width: 100%;
+    max-width: 760px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  h1 {
+    text-align: center;
+    margin: 0;
+    font-size: 28px;
+    letter-spacing: 0.5px;
+  }
+  .subtitle {
+    text-align: center;
+    color: var(--muted);
+    margin-top: -8px;
+    font-size: 14px;
+  }
+  .panel {
+    background: var(--panel);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+  }
+  .header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .age-badge {
+    background: var(--accent);
+    color: #1b1d2a;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .money {
+    color: var(--accent-2);
+    font-weight: 700;
+  }
+  .stage {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px 18px;
+    margin-top: 4px;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .stat-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .stat-label b { color: var(--text); }
+  .bar {
+    height: 8px;
+    background: var(--panel-2);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .bar > div {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-2), var(--accent));
+    transition: width 0.4s ease;
+  }
+  .event h2 {
+    margin: 0 0 6px;
+    font-size: 20px;
+  }
+  .event p { color: var(--muted); line-height: 1.5; margin: 0 0 14px; }
+  .choices { display: flex; flex-direction: column; gap: 10px; }
+  .choice {
+    background: var(--panel-2);
+    border: 1px solid transparent;
+    color: var(--text);
+    text-align: left;
+    padding: 12px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 15px;
+    transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .choice:hover {
+    border-color: var(--accent);
+    background: #353a58;
+  }
+  .choice:active { transform: scale(0.99); }
+  .choice .cost {
+    color: var(--accent-2);
+    font-weight: 700;
+    font-size: 13px;
+    margin-left: 6px;
+  }
+  .choice:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .log {
+    max-height: 160px;
+    overflow-y: auto;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+    border-top: 1px solid #3a3f5a;
+    padding-top: 10px;
+    margin-top: 10px;
+  }
+  .log div { margin-bottom: 2px; }
+  .log b { color: var(--text); }
+  .ending h2 { margin-top: 0; }
+  .ending .career {
+    font-size: 22px;
+    color: var(--accent);
+    font-weight: 700;
+    margin: 6px 0 10px;
+  }
+  .score-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin: 14px 0;
+  }
+  .score-cell {
+    background: var(--panel-2);
+    padding: 10px;
+    border-radius: 8px;
+  }
+  .score-cell .v {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent-2);
+  }
+  .score-cell .l {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .final-grade {
+    text-align: center;
+    font-size: 56px;
+    font-weight: 800;
+    color: var(--accent);
+    margin: 8px 0;
+  }
+  .restart {
+    background: var(--accent);
+    color: #1b1d2a;
+    border: 0;
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+    font-size: 15px;
+  }
+  .name-input {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid #3a3f5a;
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 15px;
+    margin-bottom: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="game" id="game"></div>
+
+<script>
+// ---------- Game data ----------
+const STATS = ["intelligence", "kindness", "creativity", "athleticism", "discipline", "happiness"];
+const STAT_LABEL = {
+  intelligence: "Intelligence",
+  kindness: "Kindness",
+  creativity: "Creativity",
+  athleticism: "Athleticism",
+  discipline: "Discipline",
+  happiness: "Happiness",
+};
+
+const STAGES = [
+  { min: 0, max: 2, name: "Baby" },
+  { min: 3, max: 5, name: "Toddler" },
+  { min: 6, max: 10, name: "Child" },
+  { min: 11, max: 13, name: "Preteen" },
+  { min: 14, max: 18, name: "Teen" },
+];
+
+// Each year the player gets one event with 3-4 choices.
+// Choices: { text, cost, effects: { stat: delta, ... } }
+// effects.happiness/etc are added to stats (capped 0..100).
+const EVENT_POOL = {
+  Baby: [
+    {
+      title: "Bedtime routine",
+      desc: "Your baby fusses every night. How do you handle bedtime?",
+      choices: [
+        { text: "Read picture books together each night", cost: 20, effects: { intelligence: 6, happiness: 4 } },
+        { text: "Let them cry it out — they'll learn", cost: 0, effects: { discipline: 5, happiness: -5 } },
+        { text: "Cuddle and rock them to sleep", cost: 0, effects: { kindness: 5, happiness: 6 } },
+        { text: "Hire a night nanny", cost: 200, effects: { happiness: 3, discipline: 3 } },
+      ],
+    },
+    {
+      title: "First playdate",
+      desc: "It's time for your baby's first social interaction.",
+      choices: [
+        { text: "Join a parent group at the library", cost: 30, effects: { kindness: 4, intelligence: 3 } },
+        { text: "Sign up for baby gym class", cost: 80, effects: { athleticism: 5, happiness: 3 } },
+        { text: "Skip it — they're too young", cost: 0, effects: { happiness: -2 } },
+        { text: "Music & movement class", cost: 100, effects: { creativity: 6, happiness: 4 } },
+      ],
+    },
+    {
+      title: "Tantrum at the store",
+      desc: "Your baby is screaming in the cereal aisle. Everyone is staring.",
+      choices: [
+        { text: "Calmly explain why they can't have the candy", cost: 0, effects: { discipline: 4, intelligence: 2 } },
+        { text: "Buy the candy to make it stop", cost: 5, effects: { happiness: 3, discipline: -4 } },
+        { text: "Firmly say no and leave the store", cost: 0, effects: { discipline: 6, happiness: -3 } },
+      ],
+    },
+  ],
+  Toddler: [
+    {
+      title: "Preschool decision",
+      desc: "Time to choose how your toddler spends their days.",
+      choices: [
+        { text: "Top-rated Montessori preschool", cost: 400, effects: { intelligence: 8, creativity: 6 } },
+        { text: "Public preschool with friends nearby", cost: 80, effects: { kindness: 5, happiness: 4 } },
+        { text: "Stay home and teach them yourself", cost: 0, effects: { kindness: 4, intelligence: 3, happiness: 2 } },
+        { text: "Sports-focused early childhood program", cost: 300, effects: { athleticism: 8, discipline: 4 } },
+      ],
+    },
+    {
+      title: "Toy time",
+      desc: "What kind of toys do you fill the playroom with?",
+      choices: [
+        { text: "Building blocks and puzzles", cost: 60, effects: { intelligence: 5, creativity: 4 } },
+        { text: "Art supplies and instruments", cost: 80, effects: { creativity: 8 } },
+        { text: "Soccer ball and tricycle", cost: 50, effects: { athleticism: 6 } },
+        { text: "Tablet with educational apps", cost: 150, effects: { intelligence: 4, happiness: 2, athleticism: -2 } },
+      ],
+    },
+    {
+      title: "Sharing struggles",
+      desc: "Your toddler refuses to share toys with their cousin.",
+      choices: [
+        { text: "Make them apologize and share", cost: 0, effects: { kindness: 5, discipline: 3, happiness: -2 } },
+        { text: "Let them figure it out — it's their toy", cost: 0, effects: { discipline: -2, kindness: -3 } },
+        { text: "Tell a story about kindness afterward", cost: 0, effects: { kindness: 6, intelligence: 2 } },
+      ],
+    },
+  ],
+  Child: [
+    {
+      title: "After-school activity",
+      desc: "What does your child do every afternoon?",
+      choices: [
+        { text: "Math & science tutor", cost: 250, effects: { intelligence: 8, discipline: 3, happiness: -2 } },
+        { text: "Soccer team", cost: 200, effects: { athleticism: 8, discipline: 4 } },
+        { text: "Art and music classes", cost: 220, effects: { creativity: 8, happiness: 3 } },
+        { text: "Volunteering at the food bank", cost: 0, effects: { kindness: 8, happiness: 2 } },
+        { text: "Free play with neighborhood kids", cost: 0, effects: { happiness: 6, creativity: 3, kindness: 2 } },
+      ],
+    },
+    {
+      title: "Report card",
+      desc: "First real grades came in — a mix of As, Bs, and a C in reading.",
+      choices: [
+        { text: "Hire a reading tutor", cost: 300, effects: { intelligence: 7, discipline: 2 } },
+        { text: "Ground them until grades improve", cost: 0, effects: { discipline: 6, happiness: -6 } },
+        { text: "Read together every evening", cost: 0, effects: { intelligence: 5, kindness: 3, happiness: 3 } },
+        { text: "Tell them grades aren't everything", cost: 0, effects: { happiness: 5, discipline: -3 } },
+      ],
+    },
+    {
+      title: "Birthday party",
+      desc: "Your child wants the BIGGEST birthday party ever.",
+      choices: [
+        { text: "Rent a venue, invite the whole class", cost: 600, effects: { happiness: 8, kindness: 3 } },
+        { text: "Small party with close friends", cost: 150, effects: { happiness: 5, kindness: 4 } },
+        { text: "Donate to charity instead of gifts", cost: 100, effects: { kindness: 8, happiness: 2 } },
+        { text: "Skip the party — save the money", cost: 0, effects: { discipline: 2, happiness: -7 } },
+      ],
+    },
+    {
+      title: "The school bully",
+      desc: "Your child is being picked on at school.",
+      choices: [
+        { text: "Sign them up for martial arts", cost: 200, effects: { athleticism: 6, discipline: 5, happiness: 3 } },
+        { text: "Meet with the principal", cost: 0, effects: { kindness: 4, intelligence: 2 } },
+        { text: "Teach them to stand up and fight back", cost: 0, effects: { discipline: 4, kindness: -3, athleticism: 3 } },
+        { text: "Family therapy together", cost: 350, effects: { kindness: 5, happiness: 5 } },
+      ],
+    },
+  ],
+  Preteen: [
+    {
+      title: "First phone?",
+      desc: "Every other kid has one. They are begging.",
+      choices: [
+        { text: "Get them a top-tier smartphone", cost: 800, effects: { happiness: 6, athleticism: -3, discipline: -3 } },
+        { text: "Basic phone, no social media", cost: 200, effects: { happiness: 2, discipline: 4 } },
+        { text: "No phone yet", cost: 0, effects: { discipline: 5, happiness: -6 } },
+        { text: "Earn it through chores", cost: 100, effects: { discipline: 8, happiness: 2 } },
+      ],
+    },
+    {
+      title: "Summer plans",
+      desc: "School's out for the summer. What's the plan?",
+      choices: [
+        { text: "Coding camp", cost: 500, effects: { intelligence: 8, creativity: 4 } },
+        { text: "Sports camp", cost: 450, effects: { athleticism: 8, discipline: 3 } },
+        { text: "Arts & theater camp", cost: 400, effects: { creativity: 9, happiness: 3 } },
+        { text: "Volunteer overseas with family", cost: 1500, effects: { kindness: 10, intelligence: 4 } },
+        { text: "Just hang out at home", cost: 0, effects: { happiness: 4, athleticism: -3, discipline: -2 } },
+      ],
+    },
+    {
+      title: "Finding their voice",
+      desc: "They want to try out for the school talent show.",
+      choices: [
+        { text: "Pay for vocal coaching", cost: 300, effects: { creativity: 7, discipline: 3 } },
+        { text: "Encourage them — practice together at home", cost: 0, effects: { creativity: 5, kindness: 3, happiness: 4 } },
+        { text: "Talk them out of it — too risky", cost: 0, effects: { happiness: -7, creativity: -3 } },
+      ],
+    },
+  ],
+  Teen: [
+    {
+      title: "High school path",
+      desc: "Their first big choice in high school.",
+      choices: [
+        { text: "AP / advanced academic track", cost: 200, effects: { intelligence: 9, discipline: 4, happiness: -3 } },
+        { text: "Varsity sports focus", cost: 400, effects: { athleticism: 9, discipline: 5 } },
+        { text: "Arts magnet program", cost: 300, effects: { creativity: 9, happiness: 4 } },
+        { text: "Trade / vocational track", cost: 150, effects: { discipline: 7, intelligence: 4 } },
+      ],
+    },
+    {
+      title: "First job",
+      desc: "They want to start working part-time.",
+      choices: [
+        { text: "Yes — fast food after school", cost: 0, effects: { discipline: 6, kindness: 2, happiness: -2 } },
+        { text: "No — focus on grades", cost: 0, effects: { intelligence: 4, discipline: -1 } },
+        { text: "Encourage an internship in their interest", cost: 200, effects: { intelligence: 5, discipline: 5 } },
+        { text: "Start their own little business", cost: 300, effects: { creativity: 6, discipline: 7, intelligence: 3 } },
+      ],
+    },
+    {
+      title: "Driving lessons",
+      desc: "Time to get behind the wheel.",
+      choices: [
+        { text: "Professional driving school + new car", cost: 1500, effects: { happiness: 7, discipline: 3 } },
+        { text: "Teach them yourself, share family car", cost: 100, effects: { kindness: 4, discipline: 4, happiness: 3 } },
+        { text: "Public transit only — too risky", cost: 0, effects: { happiness: -5, discipline: 2 } },
+      ],
+    },
+    {
+      title: "Friend group trouble",
+      desc: "They're hanging with a rough crowd.",
+      choices: [
+        { text: "Ground them — cut contact", cost: 0, effects: { discipline: 5, happiness: -8, kindness: -2 } },
+        { text: "Open conversation about values", cost: 0, effects: { kindness: 6, intelligence: 3, happiness: 2 } },
+        { text: "Move to a different school", cost: 1000, effects: { happiness: -4, discipline: 4 } },
+        { text: "Trust them — they'll figure it out", cost: 0, effects: { happiness: 4, discipline: -4 } },
+      ],
+    },
+    {
+      title: "College decision",
+      desc: "The senior year question. What do you push for?",
+      choices: [
+        { text: "Ivy League dream — hire counselor", cost: 2000, effects: { intelligence: 8, discipline: 5, happiness: -4 } },
+        { text: "Solid state university", cost: 500, effects: { intelligence: 6, discipline: 3, happiness: 3 } },
+        { text: "Gap year to travel and find themselves", cost: 1500, effects: { creativity: 7, kindness: 5, happiness: 6 } },
+        { text: "Skip college, start working", cost: 0, effects: { discipline: 6, intelligence: -2 } },
+        { text: "Trade school or apprenticeship", cost: 400, effects: { discipline: 7, intelligence: 3 } },
+      ],
+    },
+  ],
+};
+
+// Careers: each defines required stat profile and base income.
+// Score = how well the child fits a career given their stats.
+const CAREERS = [
+  { name: "Doctor",            income: 220000, weights: { intelligence: 3, discipline: 3, kindness: 2 } },
+  { name: "Software Engineer", income: 160000, weights: { intelligence: 4, discipline: 2, creativity: 1 } },
+  { name: "Lawyer",            income: 180000, weights: { intelligence: 3, discipline: 3 } },
+  { name: "Pro Athlete",       income: 250000, weights: { athleticism: 5, discipline: 2 } },
+  { name: "Artist",            income: 60000,  weights: { creativity: 5, happiness: 1 } },
+  { name: "Musician",          income: 70000,  weights: { creativity: 4, discipline: 2 } },
+  { name: "Teacher",           income: 60000,  weights: { kindness: 3, intelligence: 2, discipline: 2 } },
+  { name: "Nurse",             income: 80000,  weights: { kindness: 4, discipline: 2, intelligence: 1 } },
+  { name: "Nonprofit Leader",  income: 75000,  weights: { kindness: 5, intelligence: 1 } },
+  { name: "Personal Trainer",  income: 55000,  weights: { athleticism: 4, kindness: 1, discipline: 1 } },
+  { name: "Entrepreneur",      income: 200000, weights: { creativity: 2, discipline: 3, intelligence: 2 } },
+  { name: "Chef",              income: 70000,  weights: { creativity: 3, discipline: 3 } },
+  { name: "Retail Worker",     income: 35000,  weights: {} }, // fallback if nothing stands out
+];
+
+// ---------- State ----------
+let state;
+
+function newGame(name) {
+  state = {
+    name: name || "Alex",
+    age: 0,
+    money: 3000,
+    stats: {
+      intelligence: 30,
+      kindness: 30,
+      creativity: 30,
+      athleticism: 30,
+      discipline: 30,
+      happiness: 60,
+    },
+    log: [`${name} is born! You start with $3000 to invest in their future.`],
+    used: new Set(), // event titles already used
+    finished: false,
+    currentEvent: null,
+  };
+  pickEvent();
+  render();
+}
+
+function currentStage() {
+  return STAGES.find(s => state.age >= s.min && state.age <= s.max);
+}
+
+function pickEvent() {
+  const stage = currentStage();
+  const pool = EVENT_POOL[stage.name].filter(e => !state.used.has(e.title));
+  // If we ran out for this stage, allow repeats
+  const choices = pool.length ? pool : EVENT_POOL[stage.name];
+  const event = choices[Math.floor(Math.random() * choices.length)];
+  state.used.add(event.title);
+  state.currentEvent = event;
+}
+
+function applyChoice(idx) {
+  const event = state.currentEvent;
+  const choice = event.choices[idx];
+  if (state.money < choice.cost) return;
+
+  state.money -= choice.cost;
+  const changes = [];
+  for (const [stat, delta] of Object.entries(choice.effects)) {
+    state.stats[stat] = Math.max(0, Math.min(100, state.stats[stat] + delta));
+    changes.push(`${delta > 0 ? "+" : ""}${delta} ${STAT_LABEL[stat]}`);
+  }
+  state.log.unshift(`Age ${state.age}: "${event.title}" — ${choice.text.toLowerCase()} (${changes.join(", ")})`);
+
+  // Yearly allowance grows over time
+  state.age += 1;
+  if (state.age <= 18) state.money += 800 + state.age * 60;
+
+  if (state.age > 18) {
+    state.finished = true;
+    state.currentEvent = null;
+  } else {
+    pickEvent();
+  }
+  render();
+}
+
+// ---------- Scoring ----------
+function pickCareer() {
+  let best = null;
+  let bestScore = -1;
+  for (const c of CAREERS) {
+    let score = 0;
+    let totalWeight = 0;
+    for (const [stat, w] of Object.entries(c.weights)) {
+      score += state.stats[stat] * w;
+      totalWeight += w;
+    }
+    const normalized = totalWeight ? score / totalWeight : 30;
+    if (normalized > bestScore) {
+      bestScore = normalized;
+      best = c;
+    }
+  }
+  // Actual income scaled by how well they fit (50%-110% of base).
+  const fit = Math.max(0.5, Math.min(1.1, bestScore / 80));
+  const income = Math.round(best.income * fit / 1000) * 1000;
+  return { career: best.name, income, fit };
+}
+
+function finalGrade() {
+  const { career, income, fit } = pickCareer();
+  const kindness = state.stats.kindness;
+  const happiness = state.stats.happiness;
+
+  // Score: 40% income (scaled to 250k cap), 35% kindness, 25% happiness
+  const incomeScore = Math.min(100, (income / 250000) * 100);
+  const total = Math.round(incomeScore * 0.4 + kindness * 0.35 + happiness * 0.25);
+
+  let grade;
+  if (total >= 90) grade = "A+";
+  else if (total >= 80) grade = "A";
+  else if (total >= 70) grade = "B";
+  else if (total >= 60) grade = "C";
+  else if (total >= 50) grade = "D";
+  else grade = "F";
+
+  return { career, income, kindness, happiness, total, grade, fit };
+}
+
+// ---------- Rendering ----------
+const root = document.getElementById("game");
+
+function render() {
+  if (!state) {
+    renderStart();
+    return;
+  }
+  if (state.finished) {
+    renderEnding();
+    return;
+  }
+  renderGame();
+}
+
+function renderStart() {
+  root.innerHTML = `
+    <h1>Raise 'Em Right</h1>
+    <div class="subtitle">A parenting game. Make 18 years of choices. Get graded.</div>
+    <div class="panel">
+      <p>You start with a newborn and $3000. Each year you'll face a parenting event with several options.
+      Some cost money, some don't, and each shifts your child's stats. At age 18 they'll choose a career
+      based on who they've become — and you'll get a final grade based on their income, kindness, and happiness.</p>
+      <input class="name-input" id="name" placeholder="Name your child..." value="Alex" maxlength="20" />
+      <button class="restart" onclick="startFromInput()">Start Parenting</button>
+    </div>
+  `;
+}
+
+function startFromInput() {
+  const name = document.getElementById("name").value.trim() || "Alex";
+  newGame(name);
+}
+
+function renderGame() {
+  const stage = currentStage();
+  const ev = state.currentEvent;
+  const choicesHtml = ev.choices.map((c, i) => {
+    const disabled = state.money < c.cost ? "disabled" : "";
+    const costLabel = c.cost > 0 ? `<span class="cost">$${c.cost}</span>` : "";
+    return `<button class="choice" ${disabled} onclick="applyChoice(${i})">${c.text}${costLabel}</button>`;
+  }).join("");
+
+  const statsHtml = STATS.map(s => `
+    <div class="stat">
+      <div class="stat-label"><span>${STAT_LABEL[s]}</span><b>${state.stats[s]}</b></div>
+      <div class="bar"><div style="width: ${state.stats[s]}%"></div></div>
+    </div>
+  `).join("");
+
+  const logHtml = state.log.slice(0, 8).map(l => `<div>${l}</div>`).join("");
+
+  root.innerHTML = `
+    <h1>Raise 'Em Right</h1>
+    <div class="panel">
+      <div class="header-row">
+        <div>
+          <div class="age-badge">${state.name} — Age ${state.age}</div>
+          <div class="stage">${stage.name} stage</div>
+        </div>
+        <div class="money">$${state.money.toLocaleString()}</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="stats">${statsHtml}</div>
+    </div>
+    <div class="panel event">
+      <h2>${ev.title}</h2>
+      <p>${ev.desc}</p>
+      <div class="choices">${choicesHtml}</div>
+    </div>
+    <div class="panel">
+      <b>Family journal</b>
+      <div class="log">${logHtml}</div>
+    </div>
+  `;
+}
+
+function renderEnding() {
+  const r = finalGrade();
+  root.innerHTML = `
+    <h1>Raise 'Em Right</h1>
+    <div class="panel ending">
+      <h2>${state.name} is 18 and ready for the world.</h2>
+      <p>Based on who you raised, ${state.name} became a:</p>
+      <div class="career">${r.career}</div>
+      <div class="score-grid">
+        <div class="score-cell"><div class="v">$${r.income.toLocaleString()}</div><div class="l">Annual income</div></div>
+        <div class="score-cell"><div class="v">${r.kindness}</div><div class="l">Kindness</div></div>
+        <div class="score-cell"><div class="v">${r.happiness}</div><div class="l">Happiness</div></div>
+        <div class="score-cell"><div class="v">${Math.round(r.fit * 100)}%</div><div class="l">Career fit</div></div>
+      </div>
+      <div class="final-grade">${r.grade} — ${r.total}%</div>
+      <button class="restart" onclick="newGame(state.name)">Raise Another Kid</button>
+    </div>
+    <div class="panel">
+      <b>How they grew up</b>
+      <div class="log">${state.log.map(l => `<div>${l}</div>`).join("")}</div>
+    </div>
+  `;
+}
+
+// Bootstrap
+renderStart();
+</script>
+</body>
+</html>
