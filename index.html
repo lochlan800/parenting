@@ -244,6 +244,88 @@
     border-left-color: #ffffff;
     border-right: 0;
   }
+  .tab-strip {
+    display: flex;
+    gap: 4px;
+    margin: 0 0 14px;
+    background: var(--panel-2);
+    padding: 4px;
+    border-radius: 10px;
+  }
+  .tab {
+    flex: 1;
+    background: transparent;
+    color: var(--muted);
+    border: 0;
+    padding: 9px 12px;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    background: var(--panel);
+    color: var(--accent);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  }
+  .draft-area textarea {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid #3a3f5a;
+    color: var(--text);
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    line-height: 1.5;
+    resize: vertical;
+    min-height: 110px;
+    box-sizing: border-box;
+  }
+  .draft-area textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .draft-hint {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 8px 2px 12px;
+    font-style: italic;
+  }
+  .draft-area .submit-btn {
+    background: var(--accent);
+    color: #1b1d2a;
+    border: 0;
+    padding: 11px 16px;
+    border-radius: 9px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+    font-size: 15px;
+  }
+  .draft-area .submit-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .rating-line {
+    background: var(--panel-2);
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin: 0 0 14px;
+    font-size: 15px;
+  }
+  .rating-line .stars {
+    color: var(--accent);
+    letter-spacing: 2px;
+    font-size: 18px;
+    margin-right: 8px;
+  }
+  .rating-line .label {
+    color: var(--muted);
+    font-style: italic;
+  }
   .outcome p { color: var(--text); font-size: 15px; line-height: 1.55; margin: 0 0 10px; }
   .outcome .quote {
     color: var(--accent);
@@ -758,6 +840,123 @@ const KID_VOICE = {
   },
 };
 
+// ---------- Write-Your-Own scoring rubric ----------
+const RUBRIC = [
+  // Warmth
+  { patterns: [/\b(hug|cuddle|hold them|hold him|hold her|comfort)\b/i],
+    effects: { kindness: 4, happiness: 3 }, tag: "warm" },
+  { patterns: [/\b(listen|hear them out|let them talk|let them speak)\b/i],
+    effects: { kindness: 3, intelligence: 2 }, tag: "listening" },
+  { patterns: [/\b(calm|patient|patience|breathe|gentle|softly)\b/i],
+    effects: { kindness: 2, discipline: 2 }, tag: "patient" },
+  { patterns: [/\b(love|i love them|tell them i love)\b/i],
+    effects: { kindness: 3, happiness: 3 }, tag: "warm" },
+
+  // Teaching
+  { patterns: [/\b(explain|teach|show them|tell them why|reason with)\b/i],
+    effects: { intelligence: 4, discipline: 2 }, tag: "teaching" },
+  { patterns: [/\b(read|reading|book|story|library)\b/i],
+    effects: { intelligence: 3, happiness: 1 }, tag: "reading" },
+  { patterns: [/\b(ask (them )?(questions|why)|talk it (out|through))\b/i],
+    effects: { intelligence: 3, kindness: 2 }, tag: "teaching" },
+
+  // Limits / discipline
+  { patterns: [/\b(ground(ed)?|punish|consequence|timeout|time[- ]out|take away)\b/i],
+    effects: { discipline: 4, happiness: -3 }, tag: "firm" },
+  { patterns: [/\b(no\b|not allowed|forbidden|absolutely not|stop it)\b/i],
+    effects: { discipline: 3, happiness: -2 }, tag: "limit-setting" },
+  { patterns: [/\b(rule|rules|boundary|boundaries)\b/i],
+    effects: { discipline: 3 }, tag: "limit-setting" },
+
+  // Activity & creativity
+  { patterns: [/\b(soccer|football|run|sport|exercise|outside|play catch|park|gym)\b/i],
+    effects: { athleticism: 4 }, tag: "active" },
+  { patterns: [/\b(draw|paint|music|art|create|build|make something|sing|dance)\b/i],
+    effects: { creativity: 4 }, tag: "creative" },
+
+  // Generosity / community
+  { patterns: [/\b(help|share|give|donate|volunteer|charity)\b/i],
+    effects: { kindness: 4 }, tag: "generous" },
+
+  // Negative patterns (penalized)
+  { patterns: [/\b(yell|scream|shout)\b/i],
+    effects: { kindness: -4, happiness: -4 }, tag: "harsh" },
+  { patterns: [/\b(ignore|leave them alone|do nothing|whatever|don'?t care)\b/i],
+    effects: { kindness: -3, happiness: -2 }, tag: "distant" },
+  { patterns: [/\b(hit|spank|slap|smack|beat them)\b/i],
+    effects: { kindness: -7, happiness: -6, discipline: -3 }, tag: "harmful" },
+];
+
+const TAG_COMMENTS = {
+  warm:          "Warm and present. That's the kind of moment {name} remembers.",
+  listening:     "You let them talk. By the end, their shoulders dropped an inch.",
+  patient:       "You stayed steady when it would've been easier not to. {name} noticed.",
+  teaching:      "You walked them through it. They're already asking the next question.",
+  reading:       "Quiet pages, shared lamp, slow breathing. The kind of memory that sticks.",
+  firm:          "You held the line. It wasn't fun. They went to their room.",
+  "limit-setting":"You said no. They didn't like it. You meant it anyway.",
+  active:        "You got them moving. They came back home flushed and grinning.",
+  creative:      "You made room for them to make something. The fridge has a new piece on it.",
+  generous:      "You taught them to look outward. They held the door for someone today.",
+  harsh:         "That landed hard. {name} went quiet for the rest of the night.",
+  distant:       "They wait for you to look up. You don't. They drift out of the room.",
+  harmful:       "You see it land on their face. Something just broke a little.",
+  vague:         "You stand there for a second, unsure. The moment passes around you.",
+  blank:         "You hesitate. The moment slips through your hands.",
+};
+
+function scoreTypedResponse(text) {
+  const trimmed = (text || "").trim();
+  if (trimmed.length < 8) {
+    return { effects: { happiness: -1 }, rating: 1, comment: TAG_COMMENTS.blank, tag: "blank" };
+  }
+
+  const effects = {};
+  let dominantTag = null;
+  let dominantMag = 0;
+  let positiveHits = 0;
+  let negativeHits = 0;
+
+  for (const rule of RUBRIC) {
+    const matched = rule.patterns.some(p => p.test(trimmed));
+    if (!matched) continue;
+
+    let magForRule = 0;
+    for (const [stat, delta] of Object.entries(rule.effects)) {
+      effects[stat] = (effects[stat] || 0) + delta;
+      magForRule += Math.abs(delta);
+      if (delta > 0) positiveHits++;
+      else if (delta < 0) negativeHits++;
+    }
+    if (magForRule > dominantMag) {
+      dominantMag = magForRule;
+      dominantTag = rule.tag;
+    }
+  }
+
+  // Cap each stat at ±10 to prevent keyword spam.
+  for (const stat of Object.keys(effects)) {
+    effects[stat] = Math.max(-10, Math.min(10, effects[stat]));
+  }
+
+  let rating;
+  if (!dominantTag) {
+    rating = 2;
+    dominantTag = "vague";
+  } else if (negativeHits > positiveHits) {
+    rating = dominantTag === "harmful" ? 1 : 2;
+  } else {
+    rating = positiveHits >= 3 ? 4 : 3;
+  }
+  if (trimmed.length >= 80 && rating < 5 && dominantTag !== "harmful" && dominantTag !== "harsh") {
+    rating += 1;
+  }
+  rating = Math.max(1, Math.min(5, rating));
+
+  const comment = (TAG_COMMENTS[dominantTag] || TAG_COMMENTS.vague).replace(/\{name\}/g, state.name);
+  return { effects, rating, comment, tag: dominantTag };
+}
+
 function pickKidQuote() {
   const stage = currentStage();
   const bucket = KID_VOICE[stage.name];
@@ -851,10 +1050,69 @@ function newGame(name) {
     currentEvent: null,
     pendingOutcome: null,
     currentQuote: "",
+    activeTab: "preset",
+    typedDraft: "",
   };
   pickEvent();
   state.currentQuote = pickKidQuote();
   render();
+}
+
+function setActiveTab(tab) {
+  if (state.pendingOutcome) return;
+  state.activeTab = tab;
+  render();
+  if (tab === "type") {
+    const ta = document.getElementById("draft-textarea");
+    if (ta) {
+      ta.focus();
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+    }
+  }
+}
+
+function onDraftChange(el) {
+  state.typedDraft = el.value;
+  const btn = document.getElementById("submit-draft");
+  if (btn) btn.disabled = state.typedDraft.trim().length < 8;
+}
+
+function submitTypedResponse() {
+  if (state.pendingOutcome) return;
+  const text = (state.typedDraft || "").trim();
+  if (text.length < 8) return;
+
+  const result = scoreTypedResponse(text);
+  for (const [stat, delta] of Object.entries(result.effects)) {
+    state.stats[stat] = Math.max(0, Math.min(100, state.stats[stat] + delta));
+  }
+
+  const snippet = text.length > 60 ? text.slice(0, 60).trim() + "…" : text;
+  state.log.unshift(`Age ${state.age} — You wrote: "${snippet}"`);
+
+  state.pendingOutcome = {
+    scene: result.comment,
+    rating: result.rating,
+    ratingLabel: ratingLabel(result.rating, result.tag),
+  };
+  state.typedDraft = "";
+  render();
+}
+
+function escapeHtml(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function ratingLabel(stars, tag) {
+  if (stars >= 5) return "A moment they'll remember.";
+  if (stars === 4) return "Thoughtful and warm.";
+  if (stars === 3) return "Reasonable. They felt heard.";
+  if (stars === 2) return tag === "vague" ? "A little uncertain." : "Not your finest moment.";
+  return tag === "harmful" ? "A line was crossed." : "You froze.";
 }
 
 function currentStage() {
@@ -891,6 +1149,8 @@ function applyChoice(idx) {
 
 function continueAfterOutcome() {
   state.pendingOutcome = null;
+  state.typedDraft = "";
+  state.activeTab = "preset";
   state.age += 1;
   if (state.age <= 18) state.money += 800 + state.age * 60;
 
@@ -1017,6 +1277,12 @@ function renderGame() {
     ${state.pendingOutcome ? `
       <div class="panel event outcome">
         <h2>${ev.title}</h2>
+        ${state.pendingOutcome.rating ? `
+          <div class="rating-line">
+            <span class="stars">${"★".repeat(state.pendingOutcome.rating)}${"☆".repeat(5 - state.pendingOutcome.rating)}</span>
+            <span class="label">${state.pendingOutcome.ratingLabel || ""}</span>
+          </div>
+        ` : ""}
         <p>${state.pendingOutcome.scene}</p>
         ${state.pendingOutcome.quote ? `<div class="quote">"${state.pendingOutcome.quote}"</div>` : ""}
         <button class="continue-btn" onclick="continueAfterOutcome()">Continue →</button>
@@ -1025,7 +1291,21 @@ function renderGame() {
       <div class="panel event">
         <h2>${ev.title}</h2>
         <p>${ev.desc}</p>
-        <div class="choices">${choicesHtml}</div>
+        <div class="tab-strip">
+          <button class="tab ${state.activeTab === "preset" ? "active" : ""}" onclick="setActiveTab('preset')">Pick a Choice</button>
+          <button class="tab ${state.activeTab === "type" ? "active" : ""}" onclick="setActiveTab('type')">Write Your Own</button>
+        </div>
+        ${state.activeTab === "type" ? `
+          <div class="draft-area">
+            <textarea id="draft-textarea" rows="5"
+              placeholder="What do you do? Type a few sentences..."
+              oninput="onDraftChange(this)">${escapeHtml(state.typedDraft)}</textarea>
+            <div class="draft-hint">Your response is scored on warmth, wisdom, and discipline. Type a few sentences.</div>
+            <button id="submit-draft" class="submit-btn" ${state.typedDraft.trim().length < 8 ? "disabled" : ""} onclick="submitTypedResponse()">Submit response →</button>
+          </div>
+        ` : `
+          <div class="choices">${choicesHtml}</div>
+        `}
       </div>
     `}
     <div class="panel">
